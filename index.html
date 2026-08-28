@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stream Flix</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #0b0e14; color: #fff; padding-bottom: 70px; }
+
+        /* Top Header & Search Bar */
+        .header { padding: 12px 15px; background: #0b0e14; sticky: top; position: sticky; top: 0; z-index: 100; }
+        .search-box { display: flex; align-items: center; background: #1a202c; border-radius: 8px; padding: 8px 12px; gap: 10px; }
+        .search-box input { background: transparent; border: none; color: #fff; width: 100%; outline: none; font-size: 14px; }
+        .header-icons { display: flex; gap: 15px; margin-left: 10px; color: #a0aec0; font-size: 18px; }
+
+        /* Navigation Tabs */
+        .tabs { display: flex; gap: 20px; padding: 10px 15px; overflow-x: auto; font-size: 15px; font-weight: 600; color: #a0aec0; }
+        .tabs span.active { color: #fff; font-size: 18px; font-weight: bold; border-bottom: 2px solid #e50914; padding-bottom: 2px; }
+
+        /* Main Featured Carousel */
+        .banner { margin: 10px 15px; height: 180px; background: #1a202c; border-radius: 12px; overflow: hidden; position: relative; background-size: cover; background-position: center; }
+        .banner-dots { position: absolute; bottom: 8px; right: 15px; display: flex; gap: 5px; }
+        .dot { width: 6px; height: 6px; background: #718096; border-radius: 50%; }
+        .dot.active { background: #e50914; width: 14px; border-radius: 10px; }
+
+        /* Section Titles */
+        .section-title { font-size: 18px; font-weight: bold; margin: 15px 15px 10px 15px; }
+
+        /* Streaming Service Cards */
+        .streaming-row { display: flex; gap: 10px; padding: 0 15px; overflow-x: auto; }
+        .stream-card { min-width: 110px; height: 50px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; color: #fff; }
+        .netflix { background: #000; color: #e50914; border: 1px solid #222; }
+        .hotstar { background: linear-gradient(135deg, #002b80, #800080); }
+        .aha { background: #ff5200; }
+
+        /* Movie Grid & Posters */
+        .movie-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 15px; }
+        .movie-card { position: relative; border-radius: 8px; overflow: hidden; background: #1a202c; }
+        .movie-card img { width: 100%; height: 150px; object-fit: cover; display: block; }
+        .badge-lang { position: absolute; top: 4px; left: 4px; background: #0088ff; color: #fff; font-size: 10px; padding: 2px 5px; border-radius: 3px; font-weight: bold; }
+        .badge-rating { position: absolute; bottom: 25px; right: 4px; color: #ff0055; font-size: 11px; font-weight: bold; text-shadow: 0 0 4px #000; }
+        .movie-title { font-size: 12px; padding: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #cbd5e0; }
+
+        /* Video Player Frame */
+        iframe { width: 100%; height: 220px; display: none; border: none; background: #000; }
+
+        /* Bottom Nav Bar */
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: #0b0e14; display: flex; justify-content: space-around; padding: 10px 0; border-top: 1px solid #1a202c; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; font-size: 10px; color: #a0aec0; gap: 3px; }
+        .nav-item i { font-size: 18px; }
+        .nav-item.active { color: #fff; }
+    </style>
+</head>
+<body>
+
+    <!-- Header / Search -->
+    <div class="header">
+        <div style="display:flex; align-items:center;">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass" onclick="searchMovie()"></i>
+                <input type="text" id="searchInput" placeholder="Search Movies, TV Shows..." onkeyup="if(event.key==='Enter') searchMovie()">
+            </div>
+            <div class="header-icons">
+                <i class="fa-regular fa-clock"></i>
+                <i class="fa-solid fa-download"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Tabs -->
+    <div class="tabs">
+        <span class="active">Recommend</span>
+        <span>Movies</span>
+        <span>TV Shows</span>
+        <span>Anime</span>
+    </div>
+
+    <!-- Embed Player Window -->
+    <iframe id="videoPlayer" allowfullscreen></iframe>
+
+    <!-- Featured Banner -->
+    <div class="banner" id="bannerBox">
+        <div class="banner-dots">
+            <div class="dot active"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+        </div>
+    </div>
+
+    <!-- Streaming Services -->
+    <div class="section-title">Streaming</div>
+    <div class="streaming-row">
+        <div class="stream-card netflix">NETFLIX</div>
+        <div class="stream-card hotstar">JioHotstar</div>
+        <div class="stream-card aha">aha</div>
+    </div>
+
+    <!-- Trending Movies Grid -->
+    <div class="section-title">Trending Now</div>
+    <div class="movie-grid" id="movieGrid"></div>
+
+    <!-- Bottom Navigation Bar -->
+    <div class="bottom-nav">
+        <div class="nav-item active"><i class="fa-solid fa-house"></i><span>Home</span></div>
+        <div class="nav-item"><i class="fa-solid fa-play"></i><span>Streaming</span></div>
+        <div class="nav-item"><i class="fa-solid fa-folder"></i><span>Categories</span></div>
+        <div class="nav-item"><i class="fa-solid fa-gamepad"></i><span>Promotion</span></div>
+        <div class="nav-item"><i class="fa-regular fa-user"></i><span>Me</span></div>
+    </div>
+
+    <script>
+        const API_KEY = '919b1c98c44945d3ef4e851e9b711b2b'; // Yahan apni TMDb API key paste karein
+
+        // Load Trending Content on Start
+        window.onload = () => {
+            fetchTrending();
+        };
+
+        async function fetchTrending() {
+            const res = await fetch(`https://api.themoviedb.org/3/trending/movie/week?api_key=${API_KEY}`);
+            const data = await res.json();
+            
+            // Set first movie as banner background
+            if(data.results.length > 0) {
+                document.getElementById('bannerBox').style.backgroundImage = `url(https://image.tmdb.org/t/p/w500${data.results[0].backdrop_path})`;
+            }
+
+            renderMovies(data.results);
+        }
+
+        async function searchMovie() {
+            const query = document.getElementById('searchInput').value;
+            if(!query) return;
+
+            const res = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${API_KEY}&query=${encodeURIComponent(query)}`);
+            const data = await res.json();
+            renderMovies(data.results);
+        }
+
+        function renderMovies(movies) {
+            const grid = document.getElementById('movieGrid');
+            grid.innerHTML = '';
+
+            movies.forEach(movie => {
+                if(!movie.poster_path) return;
+
+                const card = document.createElement('div');
+                card.className = 'movie-card';
+                card.innerHTML = `
+                    <span class="badge-lang">${movie.original_language.toUpperCase()}</span>
+                    <img src="https://image.tmdb.org/t/p/w200${movie.poster_path}">
+                    <span class="badge-rating">${movie.vote_average ? movie.vote_average.toFixed(1) : ''}</span>
+                    <div class="movie-title">${movie.title}</div>
+                `;
+
+                card.onclick = () => playMovie(movie.id);
+                grid.appendChild(card);
+            });
+        }
+
+        function playMovie(tmdbId) {
+            const player = document.getElementById('videoPlayer');
+            player.src = `https://vidsrc.to/embed/movie/${tmdbId}`;
+            player.style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
